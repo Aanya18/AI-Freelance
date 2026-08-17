@@ -1,0 +1,21 @@
+
+> frontend@0.1.0 dev
+> next dev -p 3000
+
+▲ Next.js 16.3.1 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.0.2:3000
+✓ Ready in 549ms
+✓ Running next.config.ts took 46ms
+
+ GET / 200 in 2.6s (next.js: 2.4s, application-code: 278ms)
+ GET / 200 in 70ms (next.js: 10ms, application-code: 61ms)
+ GET /businesses 200 in 536ms (next.js: 474ms, application-code: 62ms)
+ GET / 200 in 81ms (next.js: 4ms, application-code: 77ms)
+ GET /businesses 200 in 61ms (next.js: 4ms, application-code: 57ms)
+ GET /services 200 in 269ms (next.js: 219ms, application-code: 50ms)
+ GET /reports 200 in 310ms (next.js: 248ms, application-code: 62ms)
+ GET / 200 in 47ms (next.js: 3ms, application-code: 44ms)
+ GET /businesses 200 in 59ms (next.js: 5ms, application-code: 54ms)
+ GET /services 200 in 55ms (next.js: 4ms, application-code: 52ms)
+ GET /reports 200 in 60ms (next.js: 3ms, application-code: 56ms)
