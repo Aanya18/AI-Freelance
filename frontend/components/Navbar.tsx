@@ -14,7 +14,7 @@ export default function Navbar() {
               <p className="text-xs text-slate-400">Opportunity Discovery & Outreach Agent</p>
             </div>
           </div>
-          <div className="hidden md:flex space-x-6 text-sm font-medium">
+          <div className="hidden md:flex space-x-5 text-sm font-medium">
             <Link href="/" className="hover:text-blue-400 transition-colors">Dashboard</Link>
             <Link href="/businesses" className="hover:text-blue-400 transition-colors">Businesses</Link>
             <Link href="/opportunities" className="hover:text-blue-400 transition-colors">Opportunities</Link>
@@ -23,6 +23,7 @@ export default function Navbar() {
             <Link href="/followups" className="hover:text-blue-400 transition-colors">Follow-ups</Link>
             <Link href="/reports" className="hover:text-blue-400 transition-colors">Daily Reports</Link>
             <Link href="/services" className="hover:text-blue-400 transition-colors">Profile & Services</Link>
+            <Link href="/settings" className="hover:text-blue-400 transition-colors">Settings</Link>
           </div>
         </div>
       </div>

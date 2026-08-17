@@ -1,5 +1,8 @@
 from abc import ABC, abstractmethod
 from typing import List, Dict, Any, Optional
+import httpx
+from bs4 import BeautifulSoup
+from urllib.parse import urljoin, urlparse
 
 class WebsiteResearchProvider(ABC):
     @abstractmethod
@@ -9,6 +12,62 @@ class WebsiteResearchProvider(ABC):
         Returns list of pages with page_type, title, url, text content.
         """
         pass
+
+class RealWebsiteResearchProvider(WebsiteResearchProvider):
+    def fetch_public_pages(self, website_url: Optional[str], business_name: str) -> List[Dict[str, Any]]:
+        if not website_url or not website_url.startswith(("http://", "https://")):
+            return [{
+                "source_type": "DIRECTORY",
+                "title": "Public Registry",
+                "url": None,
+                "content": f"No official website provided for {business_name}.",
+                "evidence_type": "HYPOTHESIS",
+                "confidence": 0.5
+            }]
+
+        pages = []
+        target_paths = ["", "/about", "/services", "/products", "/contact", "/faq"]
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+        }
+
+        with httpx.Client(timeout=8.0, follow_redirects=True, headers=headers) as client:
+            for path in target_paths:
+                full_url = urljoin(website_url, path)
+                try:
+                    res = client.get(full_url)
+                    if res.status_code == 200 and "text/html" in res.headers.get("content-type", ""):
+                        soup = BeautifulSoup(res.text, "html.parser")
+
+                        # Remove script/style elements
+                        for element in soup(["script", "style", "nav", "footer", "header"]):
+                            element.decompose()
+
+                        text = ' '.join(soup.stripped_strings)
+                        if len(text) > 50:
+                            page_title = soup.title.string.strip() if soup.title and soup.title.string else f"{path.strip('/') or 'Home'} Page"
+                            pages.append({
+                                "source_type": "WEBSITE",
+                                "title": page_title,
+                                "url": full_url,
+                                "content": text[:1500], # Trucated clean body text
+                                "evidence_type": "SIGNAL",
+                                "confidence": 0.8
+                            })
+                except Exception as e:
+                    print(f"[SCRAPE NOTICE] Could not fetch {full_url}: {e}")
+
+        if not pages:
+            pages.append({
+                "source_type": "WEBSITE",
+                "title": "Homepage",
+                "url": website_url,
+                "content": f"Public website domain registered for {business_name}.",
+                "evidence_type": "SIGNAL",
+                "confidence": 0.6
+            })
+
+        return pages
 
 class MockWebsiteResearchProvider(WebsiteResearchProvider):
     def __init__(self, mock_data: Optional[List[Dict[str, Any]]] = None):

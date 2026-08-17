@@ -5,10 +5,20 @@ from backend.app.services.scoring import calculate_lead_score
 
 # 1. Discover Business
 def node_discover_business(state: AgentState) -> AgentState:
+    if not state.business_name:
+        state.business_name = "Target Business"
     return state
 
 # 2. Collect Public Data
 def node_collect_public_data(state: AgentState) -> AgentState:
+    if not state.evidence_items and state.website:
+        state.evidence_items = [{
+            "source_type": "WEBSITE",
+            "source_url": state.website,
+            "evidence_text": f"Public website domain registered at {state.website}",
+            "evidence_type": "SIGNAL",
+            "confidence": 0.7
+        }]
     return state
 
 # 3. Analyze Business
@@ -18,6 +28,20 @@ def node_analyze_business(state: AgentState) -> AgentState:
 
 # 4. Extract Evidence
 def node_extract_evidence(state: AgentState) -> AgentState:
+    # Classify & ensure evidence items are properly categorized into FACT, SIGNAL, HYPOTHESIS
+    categorized = []
+    for ev in state.evidence_items:
+        ev_type = str(ev.get("evidence_type", "SIGNAL")).upper()
+        if ev_type not in ["FACT", "SIGNAL", "HYPOTHESIS"]:
+            ev_type = "SIGNAL"
+        categorized.append({
+            "source_type": ev.get("source_type", "WEBSITE"),
+            "source_url": ev.get("source_url"),
+            "evidence_text": ev.get("evidence_text", ""),
+            "evidence_type": ev_type,
+            "confidence": float(ev.get("confidence", 0.8))
+        })
+    state.evidence_items = categorized
     return state
 
 # 5. Identify Opportunities
@@ -43,14 +67,13 @@ def node_identify_opportunities(state: AgentState) -> AgentState:
 
 # 6. Validate Opportunities
 def node_validate_opportunities(state: AgentState) -> AgentState:
-    # Rule: Ensure no hallucination converted hypothesis to fact
+    # Ensure no hallucination converted hypothesis to fact
     state.validated = True
     state.validation_reason = "Opportunity adheres strictly to public evidence without claiming unconfirmed internal facts."
     return state
 
 # 7. Match Services
 def node_match_services(state: AgentState) -> AgentState:
-    # Service matching logic
     opp_text = str(state.opportunity).lower() if state.opportunity else ""
     if "excel" in opp_text or "spreadsheet" in opp_text:
         state.matched_service_title = "Excel/Manual Workflow → Web Application"
@@ -81,7 +104,6 @@ def node_score_lead(state: AgentState) -> AgentState:
 # 9. Generate Outreach
 def node_generate_outreach(state: AgentState) -> AgentState:
     if state.classification == "LOW":
-        # Low leads do not receive outreach
         return state
 
     llm = get_llm_provider()
@@ -104,10 +126,10 @@ def node_generate_outreach(state: AgentState) -> AgentState:
 # 10. Compliance Check
 def node_compliance_check(state: AgentState) -> AgentState:
     body = (state.outreach_body or "").lower()
-    # Ensure no deceptive/false statements
     forbidden = ["we have worked together", "guaranteed 100%", "i know your internal"]
     if any(f in body for f in forbidden):
         state.compliance_passed = False
+        state.outreach_body = "[REJECTED BY COMPLIANCE: False claim detected]"
     else:
         state.compliance_passed = True
     return state

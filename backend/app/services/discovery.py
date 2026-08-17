@@ -4,7 +4,7 @@ from typing import List, Dict, Any, Optional
 from sqlalchemy.orm import Session
 from backend.app.models.models import Business, Source, Evidence, EvidenceTypeEnum
 from backend.app.providers.search.search_provider import MockBusinessSearchProvider
-from backend.app.providers.research.research_provider import MockWebsiteResearchProvider
+from backend.app.providers.research.research_provider import MockWebsiteResearchProvider, RealWebsiteResearchProvider
 
 def load_mock_dataset() -> List[Dict[str, Any]]:
     possible_paths = [
@@ -56,14 +56,18 @@ def discover_businesses(
 
     return discovered
 
-def collect_evidence_for_business(db: Session, business: Business) -> List[Evidence]:
+def collect_evidence_for_business(db: Session, business: Business, use_live_scraper: bool = False) -> List[Evidence]:
     mock_data = load_mock_dataset()
-    research_provider = MockWebsiteResearchProvider(mock_data)
+
+    if use_live_scraper and business.website and business.website.startswith("http"):
+        research_provider = RealWebsiteResearchProvider()
+    else:
+        research_provider = MockWebsiteResearchProvider(mock_data)
+
     pages = research_provider.fetch_public_pages(business.website, business.name)
 
     collected = []
     for p in pages:
-        # Check if source exists or create
         src = Source(
             business_id=business.id,
             source_type=p["source_type"],
@@ -72,13 +76,11 @@ def collect_evidence_for_business(db: Session, business: Business) -> List[Evide
         )
         db.add(src)
 
-        # Enforce EvidenceTypeEnum
         raw_ev_type = str(p.get("evidence_type", "SIGNAL")).upper()
         if raw_ev_type not in EvidenceTypeEnum.__members__:
             raw_ev_type = "SIGNAL"
         ev_type = EvidenceTypeEnum[raw_ev_type]
 
-        # Prevent duplicate evidence text
         existing_ev = db.query(Evidence).filter(
             Evidence.business_id == business.id,
             Evidence.evidence_text == p["content"]

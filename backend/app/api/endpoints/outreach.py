@@ -5,9 +5,22 @@ from backend.app.database.session import get_db
 from backend.app.schemas.schemas import OutreachResponse, FollowUpResponse
 from backend.app.schemas.approval_schema import OutreachApproveRequest
 from backend.app.models.models import Outreach, FollowUp
+from backend.app.services.outreach import generate_outreach_for_lead
 from backend.app.services.approval import approve_and_send_outreach, reject_outreach_draft, execute_followup
 
 router = APIRouter()
+
+@router.get("/outreach", response_model=List[OutreachResponse])
+def list_outreaches(db: Session = Depends(get_db)):
+    return db.query(Outreach).all()
+
+@router.post("/leads/{lead_id}/generate-outreach", response_model=OutreachResponse)
+def generate_outreach(lead_id: int, db: Session = Depends(get_db)):
+    try:
+        outreach = generate_outreach_for_lead(db, lead_id)
+        return outreach
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 @router.post("/outreach/{outreach_id}/approve", response_model=OutreachResponse)
 def approve_outreach(outreach_id: int, req: OutreachApproveRequest = None, db: Session = Depends(get_db)):
