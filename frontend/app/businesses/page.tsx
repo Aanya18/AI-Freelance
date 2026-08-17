@@ -9,6 +9,16 @@ export default function BusinessesPage() {
   const [locationFilter, setLocationFilter] = useState("Jaipur");
   const [industryFilter, setIndustryFilter] = useState("");
 
+  // New real business form state
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newIndustry, setNewIndustry] = useState("");
+  const [newLocation, setNewLocation] = useState("Jaipur");
+  const [newWebsite, setNewWebsite] = useState("");
+  const [newContact, setNewContact] = useState("");
+  const [newDesc, setNewDesc] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
   const fetchBusinesses = async () => {
     setLoading(true);
     try {
@@ -29,14 +39,142 @@ export default function BusinessesPage() {
     fetchBusinesses();
   }, []);
 
+  const handleAddRealBusiness = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName || !newLocation) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${API_BASE}/businesses`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newName,
+          industry: newIndustry || "General",
+          location: newLocation,
+          website: newWebsite || null,
+          contact_channel: newContact || null,
+          source: "Real User Input",
+          description: newDesc || null
+        })
+      });
+      if (res.ok) {
+        const createdBiz = await res.json();
+        // Trigger live research scraper & LangGraph analysis
+        await fetch(`${API_BASE}/businesses/${createdBiz.id}/research?use_live_scraper=true`, { method: "POST" });
+        await fetch(`${API_BASE}/leads/${createdBiz.id}/analyze`, { method: "POST" });
+
+        setShowAddModal(false);
+        setNewName("");
+        setNewWebsite("");
+        setNewContact("");
+        setNewDesc("");
+        fetchBusinesses();
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Discovered Businesses</h1>
-          <p className="text-sm text-slate-500">Explore target businesses for operational opportunity research.</p>
+          <p className="text-sm text-slate-500">Explore or add real target businesses for live scraping and analysis.</p>
         </div>
+        <button
+          onClick={() => setShowAddModal(true)}
+          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-lg text-xs transition-colors"
+        >
+          + Add Real Business Website
+        </button>
       </div>
+
+      {/* Add Real Business Modal */}
+      {showAddModal && (
+        <div className="bg-white p-6 rounded-xl border border-slate-300 shadow-md space-y-4">
+          <h2 className="text-lg font-bold text-slate-900">Add Real Business for Live Scraping</h2>
+          <form onSubmit={handleAddRealBusiness} className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Business Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="e.g. Acme Corp"
+                  className="w-full border border-slate-300 rounded-lg p-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Industry</label>
+                <input
+                  type="text"
+                  value={newIndustry}
+                  onChange={(e) => setNewIndustry(e.target.value)}
+                  placeholder="e.g. Manufacturing"
+                  className="w-full border border-slate-300 rounded-lg p-2 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Website URL (http/https)</label>
+                <input
+                  type="url"
+                  value={newWebsite}
+                  onChange={(e) => setNewWebsite(e.target.value)}
+                  placeholder="https://example.com"
+                  className="w-full border border-slate-300 rounded-lg p-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Location *</label>
+                <input
+                  type="text"
+                  required
+                  value={newLocation}
+                  onChange={(e) => setNewLocation(e.target.value)}
+                  placeholder="e.g. Jaipur"
+                  className="w-full border border-slate-300 rounded-lg p-2 text-xs"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Public Contact (Email/Phone)</label>
+              <input
+                type="text"
+                value={newContact}
+                onChange={(e) => setNewContact(e.target.value)}
+                placeholder="contact@example.com"
+                className="w-full border border-slate-300 rounded-lg p-2 text-xs"
+              />
+            </div>
+
+            <div className="flex items-center space-x-3 pt-2">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-xs transition-colors disabled:opacity-50"
+              >
+                {submitting ? "Scraping & Analyzing..." : "Save & Scrape Website Live"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="bg-slate-200 text-slate-700 font-semibold px-4 py-2 rounded-lg text-xs"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Filter Bar */}
       <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap gap-4 items-center">
@@ -87,7 +225,7 @@ export default function BusinessesPage() {
               <p className="text-sm text-slate-600 line-clamp-2">{b.description || "No description provided."}</p>
               <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                 <span>Website: {b.website ? <a href={b.website} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">{b.website}</a> : <span className="text-slate-400">None</span>}</span>
-                <span>Contact: {b.contact_channel || "N/A"}</span>
+                <span>Source: {b.source}</span>
               </div>
             </div>
           ))}

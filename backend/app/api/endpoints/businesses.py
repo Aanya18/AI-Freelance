@@ -19,12 +19,13 @@ def search_and_discover_businesses(
 @router.post("/businesses/{business_id}/research", response_model=List[EvidenceResponse])
 def research_business(
     business_id: int,
+    use_live_scraper: bool = Query(True),
     db: Session = Depends(get_db)
 ):
     biz = db.query(Business).filter(Business.id == business_id).first()
     if not biz:
         raise HTTPException(status_code=404, detail="Business not found")
-    evidence_items = collect_evidence_for_business(db, biz)
+    evidence_items = collect_evidence_for_business(db, biz, use_live_scraper=use_live_scraper)
     return evidence_items
 
 @router.get("/businesses", response_model=List[BusinessResponse])
