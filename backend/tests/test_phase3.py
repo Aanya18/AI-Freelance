@@ -3,7 +3,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from backend.app.database.session import Base
 from backend.app.models.models import Business, Evidence, EvidenceTypeEnum, LeadClassificationEnum
-from backend.app.services.discovery import discover_businesses, collect_evidence_for_business
+from backend.app.services.discovery import collect_evidence_for_business
 from backend.app.services.analysis import analyze_business_and_create_lead
 from backend.app.services.seed import seed_db
 
@@ -21,10 +21,29 @@ def db():
     Base.metadata.drop_all(bind=engine)
 
 def test_langgraph_analysis_pipeline(db):
-    biz = db.query(Business).filter(Business.name.ilike("%Handicrafts%")).first()
-    assert biz is not None
+    biz = Business(
+        name="Jaipur Handicrafts",
+        industry="Furniture",
+        location="Jaipur",
+        website="https://jaipurhandicrafts.example.com",
+        contact_channel="contact@jaipurhandicrafts.example.com",
+        source="Test"
+    )
+    db.add(biz)
+    db.commit()
+    db.refresh(biz)
 
-    collect_evidence_for_business(db, biz)
+    ev = Evidence(
+        business_id=biz.id,
+        source_type="WEBSITE",
+        source_url=biz.website,
+        evidence_text="We process manual Excel catalog orders across 12 distributor channels.",
+        evidence_type=EvidenceTypeEnum.FACT,
+        confidence=0.9
+    )
+    db.add(ev)
+    db.commit()
+
     lead = analyze_business_and_create_lead(db, biz.id)
 
     assert lead is not None

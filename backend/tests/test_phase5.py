@@ -2,8 +2,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from backend.app.database.session import Base
-from backend.app.models.models import Business, OutreachStatusEnum, LeadStatusEnum
-from backend.app.services.discovery import discover_businesses, collect_evidence_for_business
+from backend.app.models.models import Business, Evidence, EvidenceTypeEnum, OutreachStatusEnum, LeadStatusEnum
 from backend.app.services.analysis import analyze_business_and_create_lead
 from backend.app.services.outreach import generate_outreach_for_lead
 from backend.app.services.approval import approve_and_send_outreach, execute_followup
@@ -23,8 +22,29 @@ def db():
     Base.metadata.drop_all(bind=engine)
 
 def test_outreach_approval_and_followup_flow(db):
-    biz = db.query(Business).filter(Business.name.ilike("%Handicrafts%")).first()
-    collect_evidence_for_business(db, biz)
+    biz = Business(
+        name="Jaipur Handicrafts",
+        industry="Furniture",
+        location="Jaipur",
+        website="https://jaipurhandicrafts.example.com",
+        contact_channel="contact@jaipurhandicrafts.example.com",
+        source="Test"
+    )
+    db.add(biz)
+    db.commit()
+    db.refresh(biz)
+
+    ev = Evidence(
+        business_id=biz.id,
+        source_type="WEBSITE",
+        source_url=biz.website,
+        evidence_text="We process manual Excel catalog orders across 12 distributor channels.",
+        evidence_type=EvidenceTypeEnum.FACT,
+        confidence=0.9
+    )
+    db.add(ev)
+    db.commit()
+
     lead = analyze_business_and_create_lead(db, biz.id)
 
     # 1. Generate Outreach Draft

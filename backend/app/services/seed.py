@@ -152,57 +152,7 @@ def seed_db(db: Session):
             ))
         db.commit()
 
-    # 4. Mock Businesses & Evidence
-    possible_paths = [
-        os.path.join(os.path.dirname(__file__), "..", "..", "..", "data", "mock_businesses.json"),
-        os.path.join(os.path.dirname(__file__), "..", "..", "data", "mock_businesses.json"),
-        "data/mock_businesses.json"
-    ]
-    json_file = next((p for p in possible_paths if os.path.exists(p)), None)
-
-    if json_file and db.query(Business).count() == 0:
-        with open(json_file, "r") as f:
-            businesses_data = json.load(f)
-
-        for b_data in businesses_data:
-            biz = Business(
-                name=b_data["name"],
-                industry=b_data["industry"],
-                location=b_data["location"],
-                website=b_data.get("website"),
-                contact_channel=b_data.get("contact_channel"),
-                source=b_data.get("source", "Mock"),
-                description=b_data.get("description"),
-                status="NEW"
-            )
-            db.add(biz)
-            db.commit()
-            db.refresh(biz)
-
-            if b_data.get("website"):
-                src = Source(
-                    business_id=biz.id,
-                    source_type="WEBSITE",
-                    url=b_data["website"],
-                    title="Official Website"
-                )
-                db.add(src)
-
-            for ev in b_data.get("public_evidence", []):
-                ev_type = EvidenceTypeEnum[ev["evidence_type"]]
-                evidence = Evidence(
-                    business_id=biz.id,
-                    source_type=ev.get("source_type", "WEBSITE"),
-                    source_url=ev.get("url"),
-                    source_title=ev.get("title"),
-                    evidence_text=ev["evidence_text"],
-                    evidence_type=ev_type,
-                    confidence=ev.get("confidence", 0.8)
-                )
-                db.add(evidence)
-            db.commit()
-
-    print("Database seeding completed successfully.")
+    print("Database seeding completed (Profile, Skills & Services only).")
 
 def export_db_to_excel(db: Session, filepath: str = "data/backup/system_data.xlsx"):
     os.makedirs(os.path.dirname(filepath), exist_ok=True)

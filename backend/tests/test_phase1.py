@@ -33,14 +33,6 @@ def test_seed_db(db):
     services_count = db.query(Service).count()
     assert services_count == 10
 
-    # Check Mock Businesses
-    businesses_count = db.query(Business).count()
-    assert businesses_count >= 20
-
-    # Check Evidence items exist
-    evidence_count = db.query(Evidence).count()
-    assert evidence_count > 0
-
 def test_business_creation_and_deduplication(db):
     biz1 = Business(
         name="Test Corp",
